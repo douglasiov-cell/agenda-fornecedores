@@ -161,8 +161,9 @@ const banco = window.supabase.createClient(
   "https://gpwyfjqvyslwolpsukfm.supabase.co",
   "sb_publishable_K5ST_DKSg7qI5b3kJ7by1A_HrddCjVk"
 );
-
-/*async function carregarFornecedores(){
+  
+/*
+async function carregarFornecedores(){
 
   const { data } = await banco
      .from("fornecedores")
@@ -183,30 +184,7 @@ const banco = window.supabase.createClient(
   });
 
 }
-*/
 
-*/async function carregarDepositos(){
-
-  const { data } = await supabase
-     .from("depositos")
-     .select("*")
-     .order("nome");
-
-  let combo = document.getElementById("deposito");
-
-  combo.innerHTML = "";
-
-  data.forEach(d => {
-
-    combo.innerHTML +=
-    `<option value="${d.id}">
-      ${d.nome}
-    </option>`;
-
-  });
-
-}
-*/
 async function salvarFornecedor(){
 
   const codigo =
@@ -301,36 +279,8 @@ async function salvarAgendamento(){
 
 }
 
-/*async function carregarAgendamentos(){
-
-  const { data } = await supabase
-  .from("agendamentos")
-  .select("*")
-  .order("id",{ascending:false});
-
-  const tabela =
-  document.getElementById("listaAgendamentos");
-
-  tabela.innerHTML="";
-
-  data.forEach(a=>{
-
-      tabela.innerHTML += `
-      <tr>
-      <td>${a.fornecedor_id}</td>
-      <td>${a.deposito_id}</td>
-      <td>${a.data}</td>
-      <td>${a.horainicio}</td>
-      <td>${a.horafim}</td>
-      <td>${a.status}</td>
-      </tr>
-      `;
-
-  });
-
-}
 /*
-/*async function iniciar(){
+async function iniciar(){
 
   await carregarFornecedores();
   await carregarDepositos();
