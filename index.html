@@ -253,49 +253,50 @@ async function salvarDeposito(){
   carregarDepositos();
 
 }
-
 async function salvarAgendamento(){
 
-  const { error } = await supabase
-  .from("agendamentos")
-  .insert({
+  const codigoFornecedor =
+    document.getElementById("fornecedor").value;
 
-      fornecedor_id:
-      document.getElementById("fornecedor").value,
+  const deposito =
+    document.getElementById("deposito").value;
 
-      deposito_id:
-      document.getElementById("deposito").value,
+  const solicitante =
+    document.getElementById("solicitante").value;
 
-      data:
-      document.getElementById("data").value,
+  try{
 
-      solicitante:
-      document.getElementById("solicitante").value,
+    const resposta = await fetch(
+      "https://default7ba64ac28a2b417e9b8ffcf8238f2a.56.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/30/workflows/81b1549bc77c4e758a8b5b9911874f65/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=_SkEMQDVTw_IQ6fE3w_GTcmleM5kzDuEoya_v2wAVMY",
+      {
+        method:"POST",
+        headers:{
+          "Content-Type":"application/json"
+        },
+        body:JSON.stringify({
+          CodigoFornecedor: codigoFornecedor,
+          NomeFornecedor: "TESTE",
+          Deposito: deposito,
+          Solicitante: solicitante,
+          Status: "AGENDADO"
+        })
+      }
+    );
 
-      horainicio:
-      document.getElementById("horaInicio").value,
+    if(!resposta.ok){
+      throw new Error("Erro ao enviar");
+    }
 
-      horafim:
-      document.getElementById("horaFim").value,
+    alert("Agendamento enviado para o Excel!");
 
-      pallets:
-      document.getElementById("pallets").value,
-
-      finalidade:
-      document.getElementById("finalidade").value,
-
-      status:"Agendado"
-
-  });
-
-  if(error){
-      alert(error.message);
-      return;
   }
+  catch(erro){
 
-  alert("Agendamento salvo");
+    console.error(erro);
 
-  carregarAgendamentos();
+    alert("Erro ao gravar no Excel.");
+
+  }
 
 }
 
