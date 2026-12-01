@@ -184,56 +184,17 @@ async function carregarFornecedores(){
   });
 
 }
-*/
+
 async function salvarFornecedor(){
 
-  const codigo =
-  document.getElementById("codigoFornecedor").value;
-
-  const nome =
-  document.getElementById("nomeFornecedor").value;
-
-  const { error } = await supabase
-  .from("fornecedores")
-  .insert({
-      codigo:codigo,
-      nome:nome
-  });
-
-  if(error){
-      alert(error.message);
-      return;
-  }
-
-  alert("Fornecedor salvo");
-
-  carregarFornecedores();
+  alert("Cadastro de fornecedor desativado temporariamente.");
 
 }
-/*
-*/
 async function salvarDeposito(){
 
-  const nome =
-  document.getElementById("nomeDeposito").value;
-
-  const { error } = await supabase
-  .from("depositos")
-  .insert({
-      nome:nome
-  });
-
-  if(error){
-      alert(error.message);
-      return;
-  }
-
-  alert("Depósito salvo");
-
-  carregarDepositos();
+  alert("Cadastro de depósito desativado temporariamente.");
 
 }
-  /*
 async function salvarAgendamento(){
 
   const codigoFornecedor =
