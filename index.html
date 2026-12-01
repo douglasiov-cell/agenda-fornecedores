@@ -162,7 +162,7 @@ const banco = window.supabase.createClient(
   "sb_publishable_K5ST_DKSg7qI5b3kJ7by1A_HrddCjVk"
 );
 
-async function carregarFornecedores(){
+/*async function carregarFornecedores(){
 
   const { data } = await banco
      .from("fornecedores")
@@ -183,8 +183,9 @@ async function carregarFornecedores(){
   });
 
 }
+*/
 
-async function carregarDepositos(){
+*/async function carregarDepositos(){
 
   const { data } = await supabase
      .from("depositos")
@@ -205,7 +206,7 @@ async function carregarDepositos(){
   });
 
 }
-
+*/
 async function salvarFornecedor(){
 
   const codigo =
@@ -300,7 +301,7 @@ async function salvarAgendamento(){
 
 }
 
-async function carregarAgendamentos(){
+/*async function carregarAgendamentos(){
 
   const { data } = await supabase
   .from("agendamentos")
@@ -328,8 +329,8 @@ async function carregarAgendamentos(){
   });
 
 }
-
-async function iniciar(){
+/*
+/*async function iniciar(){
 
   await carregarFornecedores();
   await carregarDepositos();
@@ -338,6 +339,7 @@ async function iniciar(){
 }
 
 iniciar();
+*/
 
 </script>
 
