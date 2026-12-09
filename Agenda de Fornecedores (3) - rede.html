@@ -245,8 +245,7 @@ let weekStart=monday(new Date());
 
 async function load(){
   try {
-    const response = await fetch(
-	'http://192.168.15.9:3000/api/dados');
+    const response = await fetch('/api/dados');
     if(!response.ok) throw new Error('HTTP '+response.status);
     const dados = await response.json();
     suppliers = Array.isArray(dados.suppliers) ? dados.suppliers : [];
@@ -278,7 +277,9 @@ async function load(){
 
 async function persist(){
   try {
-    const response = await fetch('http://192.168.15.9:3000/api/dados',{
+    const API_URL = '/api/dados';
+
+	const response = await fetch(API_URL,{
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', 'If-Match': serverVersion },
       body: JSON.stringify({ suppliers, deposits, bookings })
