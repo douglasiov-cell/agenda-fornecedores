@@ -1,0 +1,821 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agenda de Fornecedores</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;margin:0;background:#f3f5f8;color:#263445}
+header{background:#17365d;color:white;padding:20px}
+header h1{margin:0;font-size:24px}
+main{max-width:1400px;margin:auto;padding:18px}
+.panel{background:white;padding:18px;border-radius:10px;margin-bottom:16px;box-shadow:0 2px 7px #0001}
+h2{font-size:18px;margin:0 0 14px}
+button{border:0;border-radius:6px;padding:10px 14px;cursor:pointer;background:#1d5f9e;color:white;margin:3px}
+button.secondary{background:#64748b}
+button.danger{background:#b42318}
+button.success{background:#16834a}
+input,select,textarea{padding:10px;border:1px solid #cbd5e1;border-radius:6px;width:100%;font:inherit;background:white}
+label{display:block;font-size:13px;font-weight:bold;margin:8px 0 5px}
+.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.actions{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.hidden{display:none!important}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:10px;border-bottom:1px solid #e2e8f0;text-align:left}
+th{background:#edf2f7}
+.tablewrap{overflow-x:auto}
+.weekhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.calendar{display:grid;grid-template-columns:repeat(7,minmax(130px,1fr));gap:5px;overflow-x:auto}
+.day{background:#f8fafc;border:1px solid #dbe3ec;border-radius:7px;min-height:155px;padding:7px;min-width:130px}
+.dayhead{font-weight:bold;font-size:13px;margin-bottom:8px}
+.event{background:#dbeafe;border-left:4px solid #2563eb;padding:7px;margin:5px 0;border-radius:5px;font-size:12px;cursor:pointer}
+.event.received{background:#dcfce7;border-left-color:#16834a}
+.small{font-size:12px;color:#64748b}
+.modal{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;padding:15px;z-index:10}
+.modalbox{background:white;padding:22px;border-radius:12px;width:min(700px,100%);max-height:90vh;overflow:auto}
+.modal h2{margin-bottom:10px}
+.tag{display:inline-block;background:#e2e8f0;padding:4px 7px;border-radius:4px;font-size:11px}
+.filterinfo{background:#eaf2ff;padding:10px;border-radius:7px;margin-top:10px;font-size:13px}
+@media(max-width:700px){main{padding:9px}.calendar{grid-template-columns:repeat(7,145px)}}
+</style>
+</head>
+<body>
+<header>
+<h1>Agenda de Fornecedores</h1>
+<p style="margin:6px 0 0">Controle de agendamentos e recebimentos</p>
+</header>
+
+<main>
+
+<section class="panel">
+<h2>Pesquisar agendamentos</h2>
+<div class="formgrid">
+<div>
+<label>Código ou nome do fornecedor</label>
+<input id="supplierFilter" placeholder="Digite o código do fornecedor" oninput="renderAll()">
+</div>
+<div>
+<label>Filtrar depósito</label>
+<select id="depositFilter" onchange="renderAll()">
+<option value="">Todos os depósitos</option>
+</select>
+</div>
+<div>
+<label>Filtrar situação</label>
+<select id="statusFilter" onchange="renderAll()">
+<option value="">Todas as situações</option>
+<option value="Agendado">Agendado</option>
+<option value="Recebido">Recebido</option>
+</select>
+</div>
+</div>
+<div id="filterInfo" class="filterinfo">
+Digite um código para visualizar somente as datas agendadas daquele fornecedor.
+</div>
+</section>
+
+<section class="panel">
+<div class="actions">
+<button onclick="newBookingForm()">+ Novo agendamento</button>
+<button class="secondary" onclick="newSupplierForm()">+ Cadastrar fornecedor</button>
+<button class="secondary" onclick="openDepositForm()">+ Cadastrar depósito</button>
+</div>
+</section>
+
+<section class="panel hidden" id="supplierForm">
+<h2 id="supplierFormTitle">Cadastro de fornecedor</h2>
+<input type="hidden" id="supplierEditId">
+<div class="formgrid">
+<div>
+<label>Código do fornecedor *</label>
+<input id="supplierCode" placeholder="Ex.: FOR001">
+</div>
+<div>
+<label>Nome do fornecedor *</label>
+<input id="supplierName" placeholder="Nome do fornecedor">
+</div>
+</div>
+<div class="actions" style="margin-top:12px">
+<button onclick="saveSupplier()">Salvar fornecedor</button>
+<button class="secondary" onclick="closeForm('supplierForm')">Fechar</button>
+</div>
+<p class="small">O código é obrigatório e não pode ser repetido.</p>
+</section>
+
+<section class="panel hidden" id="depositForm">
+<h2>Cadastro de depósito</h2>
+<label>Nome do depósito</label>
+<input id="depositName" placeholder="Nome do depósito">
+<div class="actions" style="margin-top:12px">
+<button onclick="saveDeposit()">Salvar depósito</button>
+<button class="secondary" onclick="closeForm('depositForm')">Fechar</button>
+</div>
+</section>
+
+<section class="panel hidden" id="bookingForm">
+<h2>Novo agendamento</h2>
+<div class="formgrid">
+<div>
+<label>Fornecedor *</label>
+<select id="bookingSupplier"></select>
+</div>
+<div>
+<label>Depósito *</label>
+<select id="bookingDeposit"></select>
+</div>
+<div>
+<label>Data *</label>
+<input type="date" id="bookingDate">
+</div>
+<div>
+<label>Solicitante</label>
+<input id="bookingRequester">
+</div>
+<div>
+<label>Horário inicial *</label>
+<input type="time" id="bookingStart">
+</div>
+<div>
+<label>Horário final *</label>
+<input type="time" id="bookingEnd">
+</div>
+<div>
+<label>Quantidade de pallets</label>
+<input type="number" id="bookingPallets" min="0">
+</div>
+<div>
+<label>Motivo do atraso</label>
+<input id="bookingDelay" placeholder="Se houver">
+</div>
+</div>
+<label>Finalidade / Observações</label>
+<textarea id="bookingNotes" rows="2"></textarea>
+<div class="actions" style="margin-top:12px">
+<button onclick="saveBooking()">Salvar agendamento</button>
+<button class="secondary" onclick="closeForm('bookingForm')">Fechar</button>
+</div>
+</section>
+
+<section class="panel">
+<div class="weekhead">
+<h2 id="calendarTitle">Calendário semanal</h2>
+<div class="actions">
+<button class="secondary" onclick="changeWeek(-7)">‹ Semana anterior</button>
+<button class="secondary" onclick="goToday()">Hoje</button>
+<button class="secondary" onclick="changeWeek(7)">Próxima semana ›</button>
+</div>
+</div>
+<h3 id="weekLabel"></h3>
+<div class="calendar" id="calendar"></div>
+<p class="small" id="calendarHelp">Dê dois cliques em um agendamento para editar.</p>
+</section>
+
+<section class="panel">
+<h2>Lista de agendamentos</h2>
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Data</th><th>Horário</th><th>Código</th><th>Fornecedor</th>
+<th>Depósito</th><th>Solicitante</th><th>Pallets</th>
+<th>Atraso</th><th>Recebedor</th><th>Situação</th><th>Ações</th>
+</tr>
+</thead>
+<tbody id="bookingRows"></tbody>
+</table>
+</div>
+</section>
+
+<section class="panel">
+<h2>Fornecedores cadastrados</h2>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Código</th><th>Fornecedor</th><th>Ações</th></tr></thead>
+<tbody id="supplierRows"></tbody>
+</table>
+</div>
+</section>
+
+<section class="panel">
+<h2>Depósitos cadastrados</h2>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Depósito</th><th>Ações</th></tr></thead>
+<tbody id="depositRows"></tbody>
+</table>
+</div>
+</section>
+
+</main>
+
+<div class="modal" id="editModal">
+<div class="modalbox">
+<h2>Editar agendamento</h2>
+<input type="hidden" id="editId">
+<div class="formgrid">
+<div><label>Fornecedor</label><select id="editSupplier"></select></div>
+<div><label>Depósito</label><select id="editDeposit"></select></div>
+<div><label>Data</label><input type="date" id="editDate"></div>
+<div><label>Solicitante</label><input id="editRequester"></div>
+<div><label>Horário inicial</label><input type="time" id="editStart"></div>
+<div><label>Horário final</label><input type="time" id="editEnd"></div>
+<div><label>Pallets</label><input type="number" id="editPallets" min="0"></div>
+<div><label>Motivo do atraso</label><input id="editDelay"></div>
+</div>
+<label>Finalidade / Observações</label>
+<textarea id="editNotes" rows="2"></textarea>
+<div class="actions" style="margin-top:12px">
+<button onclick="saveEdit()">Salvar alterações</button>
+<button class="secondary" onclick="closeEdit()">Cancelar</button>
+<button class="danger" onclick="deleteBooking()">Excluir agendamento</button>
+</div>
+</div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let suppliers=[];
+let deposits=[];
+let bookings=[];
+let serverVersion='';
+let weekStart=monday(new Date());
+
+async function load(){
+  try {
+    const response = await fetch(
+	'http://192.168.15.9:3000/api/dados');
+    if(!response.ok) throw new Error('HTTP '+response.status);
+    const dados = await response.json();
+    suppliers = Array.isArray(dados.suppliers) ? dados.suppliers : [];
+    deposits = Array.isArray(dados.deposits) ? dados.deposits : [];
+    bookings = Array.isArray(dados.bookings) ? dados.bookings : [];
+    serverVersion = dados.version || '';
+
+    // Importa cadastros e agendamentos que ainda existam no navegador, sem duplicar IDs.
+    let migrado = false;
+    const locaisFornecedores = JSON.parse(localStorage.getItem('agendaSuppliers') || '[]');
+    const locaisDepositos = JSON.parse(localStorage.getItem('agendaDeposits') || '[]');
+    for (const s of locaisFornecedores) {
+      if (!suppliers.some(x => x.id === s.id || (normalize(x.code) === normalize(s.code) && normalize(x.name) === normalize(s.name)))) {
+        suppliers.push(s); migrado = true;
+      }
+    }
+    for (const d of locaisDepositos) {
+      if (!deposits.some(x => x.id === d.id || normalize(x.name) === normalize(d.name))) {
+        deposits.push(d); migrado = true;
+      }
+    }
+    if (migrado) await persist();
+  } catch(e) {
+    console.error(e);
+    alert('Não foi possível conectar ao servidor central. A Agenda não carregou os dados. Verifique se o Node.js está ligado.');
+    suppliers=[]; deposits=[]; bookings=[];
+  }
+}
+
+async function persist(){
+  try {
+    const response = await fetch('http://192.168.15.9:3000/api/dados',{
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'If-Match': serverVersion },
+      body: JSON.stringify({ suppliers, deposits, bookings })
+    });
+    const result = await response.json();
+    if(response.status === 409){
+      alert('Outro usuário alterou a Agenda enquanto você estava trabalhando. Os dados foram atualizados do servidor; confira sua operação e tente novamente.');
+      await load();
+      renderAll();
+      return false;
+    }
+    if(!response.ok) throw new Error(result.detalhe || result.erro || ('HTTP '+response.status));
+    serverVersion = result.version || serverVersion;
+    return true;
+  } catch(e) {
+    console.error('Falha ao salvar no servidor:', e);
+    alert('Não foi possível salvar no Excel central. Sua alteração não foi confirmada. Verifique a conexão e tente novamente.');
+    return false;
+  }
+}
+
+function uid(){
+ return Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+}
+
+function esc(s){
+ return String(s??'').replace(/[&<>"']/g,c=>({
+ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+ }[c]));
+}
+
+function normalize(s){
+ return String(s||'').trim().toLocaleLowerCase('pt-BR');
+}
+
+function dateISO(d){
+ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+
+function monday(d){
+ let x=new Date(d);
+ x.setHours(0,0,0,0);
+ x.setDate(x.getDate()-(x.getDay()+6)%7);
+ return x;
+}
+
+function formatDate(s){
+ if(!s)return '-';
+ let [y,m,d]=s.split('-');
+ return d+'/'+m+'/'+y;
+}
+
+function toggle(id){$(id).classList.toggle('hidden')}
+function closeForm(id){$(id).classList.add('hidden')}
+function supplierById(id){return suppliers.find(s=>s.id===id)}
+function depositById(id){return deposits.find(d=>d.id===id)}
+
+function newSupplierForm(){
+ $('supplierEditId').value='';
+ $('supplierCode').value='';
+ $('supplierName').value='';
+ $('supplierFormTitle').textContent='Cadastro de fornecedor';
+ $('supplierForm').classList.remove('hidden');
+}
+
+function openDepositForm(){
+ $('depositName').value='';
+ $('depositForm').classList.remove('hidden');
+}
+
+function saveSupplier(){
+ let id=$('supplierEditId').value;
+ let code=$('supplierCode').value.trim();
+ let name=$('supplierName').value.trim();
+
+ if(!code||!name){
+   alert('Preencha o código e o nome do fornecedor.');
+   return;
+ }
+
+ let duplicate=suppliers.find(s=>
+   s.id!==id&&normalize(s.code)===normalize(code)
+ );
+
+ if(duplicate){
+   alert('Este código já está cadastrado para '+duplicate.name+'.');
+   return;
+ }
+
+ if(id){
+   let s=supplierById(id);
+   if(!s){alert('Fornecedor não encontrado.');return}
+   s.code=code;
+   s.name=name;
+ }else{
+   suppliers.push({id:uid(),code:code,name:name});
+ }
+
+ persist();
+ $('supplierEditId').value='';
+ $('supplierCode').value='';
+ $('supplierName').value='';
+ $('supplierFormTitle').textContent='Cadastro de fornecedor';
+ closeForm('supplierForm');
+ renderAll();
+ alert('Fornecedor salvo com sucesso!');
+}
+
+function editSupplier(id){
+ let s=supplierById(id);
+ if(!s)return;
+ $('supplierEditId').value=s.id;
+ $('supplierCode').value=s.code;
+ $('supplierName').value=s.name;
+ $('supplierFormTitle').textContent='Editar fornecedor';
+ $('supplierForm').classList.remove('hidden');
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function removeSupplier(id){
+ if(bookings.some(b=>b.supplierId===id)){
+   alert('Este fornecedor possui agendamentos. Não é possível excluí-lo.');
+   return;
+ }
+ if(confirm('Excluir este fornecedor?')){
+   suppliers=suppliers.filter(s=>s.id!==id);
+   persist();
+   renderAll();
+ }
+}
+
+function saveDeposit(){
+ let name=$('depositName').value.trim();
+ if(!name){alert('Informe o nome do depósito.');return}
+ if(deposits.some(d=>normalize(d.name)===normalize(name))){
+   alert('Este depósito já existe.');
+   return;
+ }
+ deposits.push({id:uid(),name});
+ $('depositName').value='';
+ persist();
+ closeForm('depositForm');
+ renderAll();
+ alert('Depósito cadastrado!');
+}
+
+function removeDeposit(id){
+ if(bookings.some(b=>b.depositId===id)){
+   alert('Este depósito possui agendamentos. Não é possível excluí-lo.');
+   return;
+ }
+ if(confirm('Excluir este depósito?')){
+   deposits=deposits.filter(d=>d.id!==id);
+   persist();
+   renderAll();
+ }
+}
+
+function fillSelect(id,items,placeholder,selected=''){
+ let el=$(id);
+ el.innerHTML='';
+ let first=document.createElement('option');
+ first.value='';
+ first.textContent=placeholder;
+ el.appendChild(first);
+
+ items.forEach(x=>{
+   let o=document.createElement('option');
+   o.value=x.id;
+   o.textContent=x.code?x.code+' - '+x.name:x.name;
+   if(x.id===selected)o.selected=true;
+   el.appendChild(o);
+ });
+}
+
+function newBookingForm(){
+ fillSelect('bookingSupplier',suppliers,'Selecione o fornecedor');
+ fillSelect('bookingDeposit',deposits,'Selecione o depósito');
+ $('bookingDate').value=dateISO(new Date());
+ $('bookingForm').classList.remove('hidden');
+}
+
+function conflict(data,excludeId=''){
+ return bookings.some(b=>
+   b.id!==excludeId&&
+   b.depositId===data.depositId&&
+   b.date===data.date&&
+   data.start<b.end&&
+   data.end>b.start
+ );
+}
+
+function readBooking(prefix){
+ return {
+   supplierId:$(prefix+'Supplier').value,
+   depositId:$(prefix+'Deposit').value,
+   date:$(prefix+'Date').value,
+   requester:$(prefix+'Requester').value.trim(),
+   start:$(prefix+'Start').value,
+   end:$(prefix+'End').value,
+   pallets:$(prefix+'Pallets').value,
+   delayReason:$(prefix+'Delay').value.trim(),
+   notes:$(prefix+'Notes').value.trim()
+ };
+}
+
+function validateBooking(b){
+ if(!b.supplierId||!b.depositId||!b.date||!b.start||!b.end){
+   alert('Preencha fornecedor, depósito, data e horários.');
+   return false;
+ }
+ if(b.end<=b.start){
+   alert('O horário final deve ser posterior ao inicial.');
+   return false;
+ }
+ if(!supplierById(b.supplierId)){
+   alert('Selecione um fornecedor válido.');
+   return false;
+ }
+ if(!depositById(b.depositId)){
+   alert('Selecione um depósito válido.');
+   return false;
+ }
+ return true;
+}
+
+function saveBooking(){
+ let b=readBooking('booking');
+ if(!validateBooking(b))return;
+ if(conflict(b)){
+   alert('Já existe um agendamento neste depósito, data e horário.');
+   return;
+ }
+ bookings.push({...b,id:uid(),received:false,receiver:'',createdAt:new Date().toISOString()});
+ persist();
+ closeForm('bookingForm');
+ clearBookingForm();
+ renderAll();
+ alert('Agendamento salvo!');
+}
+
+function clearBookingForm(){
+ [
+ 'bookingSupplier','bookingDeposit','bookingDate','bookingRequester',
+ 'bookingStart','bookingEnd','bookingPallets','bookingDelay','bookingNotes'
+ ].forEach(id=>$(id).value='');
+}
+
+function openEdit(id){
+ let b=bookings.find(x=>x.id===id);
+ if(!b)return;
+ fillSelect('editSupplier',suppliers,'Selecione o fornecedor',b.supplierId);
+ fillSelect('editDeposit',deposits,'Selecione o depósito',b.depositId);
+ $('editId').value=b.id;
+ $('editDate').value=b.date;
+ $('editRequester').value=b.requester||'';
+ $('editStart').value=b.start;
+ $('editEnd').value=b.end;
+ $('editPallets').value=b.pallets||'';
+ $('editDelay').value=b.delayReason||'';
+ $('editNotes').value=b.notes||'';
+ $('editModal').style.display='flex';
+}
+
+function closeEdit(){$('editModal').style.display='none'}
+
+function saveEdit(){
+ let id=$('editId').value;
+ let b=bookings.find(x=>x.id===id);
+ if(!b)return;
+ let updated=readBooking('edit');
+ if(!validateBooking(updated))return;
+ if(conflict(updated,id)){
+   alert('Conflito: já existe outro agendamento neste depósito, data e horário.');
+   return;
+ }
+ Object.assign(b,updated);
+ persist();
+ closeEdit();
+ renderAll();
+ alert('Alterações salvas!');
+}
+
+function deleteBooking(){
+ let id=$('editId').value;
+ if(!confirm('Deseja excluir este agendamento?'))return;
+ bookings=bookings.filter(b=>b.id!==id);
+ persist();
+ closeEdit();
+ renderAll();
+}
+
+function receiveBooking(id){
+ let b=bookings.find(x=>x.id===id);
+ if(!b)return;
+ if(b.received){alert('Este agendamento já foi recebido.');return}
+ let receiver=prompt('Informe o nome de quem recebeu:');
+ if(receiver===null)return;
+ if(!receiver.trim()){alert('Informe o nome do recebedor.');return}
+ b.received=true;
+ b.receiver=receiver.trim();
+ b.receivedAt=new Date().toISOString();
+ persist();
+ renderAll();
+}
+
+function filteredBookings(){
+ let q=normalize($('supplierFilter').value);
+ let dep=$('depositFilter').value;
+ let status=$('statusFilter').value;
+
+ if(q){
+   return bookings.filter(b=>{
+     let s=supplierById(b.supplierId);
+     if(!s)return false;
+     return normalize(s.code).includes(q)||normalize(s.name).includes(q);
+   });
+ }
+
+ return bookings.filter(b=>{
+   let depMatch=!dep||b.depositId===dep;
+   let statusMatch=!status||(status==='Recebido'?b.received:!b.received);
+   return depMatch&&statusMatch;
+ });
+}
+
+function renderSuppliers(){
+ let q=normalize($('supplierFilter').value);
+
+ $('supplierRows').innerHTML=suppliers
+ .filter(s=>!q||normalize(s.code).includes(q)||normalize(s.name).includes(q))
+ .map(s=>`
+ <tr>
+ <td><strong>${esc(s.code)}</strong></td>
+ <td>${esc(s.name)}</td>
+ <td>
+ <button onclick="editSupplier('${s.id}')">Editar</button>
+ <button class="danger" onclick="removeSupplier('${s.id}')">Excluir</button>
+ </td>
+ </tr>
+ `).join('')||'<tr><td colspan="3">Nenhum fornecedor cadastrado.</td></tr>';
+}
+
+function renderDeposits(){
+ $('depositRows').innerHTML=deposits.map(d=>`
+ <tr>
+ <td>${esc(d.name)}</td>
+ <td><button class="danger" onclick="removeDeposit('${d.id}')">Excluir</button></td>
+ </tr>
+ `).join('')||'<tr><td colspan="2">Nenhum depósito cadastrado.</td></tr>';
+}
+
+function renderBookings(){
+ let rows=filteredBookings().sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+
+ $('bookingRows').innerHTML=rows.map(b=>{
+   let s=supplierById(b.supplierId);
+   let d=depositById(b.depositId);
+
+   return `
+   <tr ondblclick="openEdit('${b.id}')">
+   <td>${formatDate(b.date)}</td>
+   <td>${esc(b.start)} - ${esc(b.end)}</td>
+   <td><strong>${esc(s?.code||'-')}</strong></td>
+   <td>${esc(s?.name||'-')}</td>
+   <td>${esc(d?.name||'-')}</td>
+   <td>${esc(b.requester||'-')}</td>
+   <td>${esc(b.pallets||'-')}</td>
+   <td>${esc(b.delayReason||'-')}</td>
+   <td>${esc(b.receiver||'-')}</td>
+   <td><span class="tag">${b.received?'Recebido':'Agendado'}</span></td>
+   <td>
+   <button onclick="event.stopPropagation();openEdit('${b.id}')">Editar</button>
+   ${b.received?'':`<button class="success" onclick="event.stopPropagation();receiveBooking('${b.id}')">Receber</button>`}
+   </td>
+   </tr>
+   `;
+ }).join('')||'<tr><td colspan="11">Nenhum agendamento encontrado.</td></tr>';
+}
+
+function renderCalendar(){
+ let filtered=filteredBookings();
+ let q=normalize($('supplierFilter').value);
+
+ $('calendar').innerHTML='';
+
+ if(q){
+   $('calendarTitle').textContent='Datas de agendamento do fornecedor';
+
+   let dates=[...new Set(filtered.map(b=>b.date))].sort();
+
+   $('weekLabel').textContent=dates.length
+     ?dates.length+' data(s) encontrada(s)'
+     :'Nenhuma data encontrada para este fornecedor';
+
+   $('calendarHelp').textContent='Somente as datas com agendamentos deste fornecedor são exibidas. Dê dois cliques para editar.';
+
+   if(!dates.length){
+     $('calendar').innerHTML='<div class="day">Nenhum agendamento encontrado para este código ou nome.</div>';
+     return;
+   }
+
+   $('calendar').style.gridTemplateColumns='repeat(auto-fit,minmax(180px,1fr))';
+
+   $('calendar').innerHTML=dates.map(key=>{
+     let dayBookings=filtered.filter(b=>b.date===key)
+       .sort((a,b)=>a.start.localeCompare(b.start));
+
+     let d=new Date(key+'T12:00:00');
+     let dayTitle=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'][d.getDay()]
+       +' - '+formatDate(key);
+
+     return `
+     <div class="day">
+     <div class="dayhead">${dayTitle}</div>
+     ${dayBookings.map(b=>{
+       let s=supplierById(b.supplierId);
+       let dep=depositById(b.depositId);
+
+       return `
+       <div class="event ${b.received?'received':''}" ondblclick="openEdit('${b.id}')">
+       <strong>${esc(b.start)} - ${esc(b.end)}</strong>
+       ${esc(s?.code||'')} - ${esc(s?.name||'Fornecedor')}
+       <br>Depósito: ${esc(dep?.name||'-')}
+       <br>${b.received?'Recebido':'Agendado'}
+       </div>
+       `;
+     }).join('')}
+     </div>
+     `;
+   }).join('');
+
+   return;
+ }
+
+ $('calendarTitle').textContent='Calendário semanal';
+ $('calendarHelp').textContent='Dê dois cliques em um agendamento para editar.';
+ $('calendar').style.gridTemplateColumns='repeat(7,minmax(130px,1fr))';
+
+ let days=[];
+ for(let i=0;i<7;i++){
+   let d=new Date(weekStart);
+   d.setDate(d.getDate()+i);
+   days.push(d);
+ }
+
+ $('weekLabel').textContent=formatDate(dateISO(days[0]))+' até '+formatDate(dateISO(days[6]));
+
+ $('calendar').innerHTML=days.map(d=>{
+   let key=dateISO(d);
+   let dayBookings=filtered.filter(b=>b.date===key)
+     .sort((a,b)=>a.start.localeCompare(b.start));
+
+   return `
+   <div class="day">
+   <div class="dayhead">
+   ${['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'][d.getDay()]}
+   - ${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}
+   </div>
+   ${dayBookings.map(b=>{
+     let s=supplierById(b.supplierId);
+     let dep=depositById(b.depositId);
+
+     return `
+     <div class="event ${b.received?'received':''}" ondblclick="openEdit('${b.id}')">
+     <strong>${esc(b.start)} - ${esc(b.end)}</strong>
+     ${esc(s?.code||'')} - ${esc(s?.name||'Fornecedor')}
+     <br>${esc(dep?.name||'')}
+     <br>${b.received?'Recebido':'Agendado'}
+     </div>
+     `;
+   }).join('')||'<span class="small">Sem agendamentos</span>'}
+   </div>
+   `;
+ }).join('');
+}
+
+function renderAll(){
+ fillSelect('bookingSupplier',suppliers,'Selecione o fornecedor');
+ fillSelect('bookingDeposit',deposits,'Selecione o depósito');
+
+ let depFilter=$('depositFilter');
+ let old=depFilter.value;
+
+ depFilter.innerHTML='<option value="">Todos os depósitos</option>';
+
+ deposits.forEach(d=>{
+   let option=document.createElement('option');
+   option.value=d.id;
+   option.textContent=d.name;
+   depFilter.appendChild(option);
+ });
+
+ if(deposits.some(d=>d.id===old)){
+   depFilter.value=old;
+ }
+
+ let q=$('supplierFilter').value.trim();
+
+ if(q){
+   $('filterInfo').textContent='Exibindo todos os agendamentos encontrados para: '+q+'. Os filtros de depósito e situação não restringem esta pesquisa.';
+ }else{
+   $('filterInfo').textContent='Digite um código para visualizar somente as datas agendadas daquele fornecedor. Sem pesquisa, o calendário semanal completo é exibido.';
+ }
+
+ renderSuppliers();
+ renderDeposits();
+ renderBookings();
+ renderCalendar();
+}
+
+function changeWeek(n){
+ weekStart.setDate(weekStart.getDate()+n);
+ renderCalendar();
+}
+
+function goToday(){
+ weekStart=monday(new Date());
+ renderCalendar();
+}
+
+/* Inicialização: todos os formulários começam fechados. */
+
+(async () => {
+
+   await load();
+
+   $('supplierForm').classList.add('hidden');
+   $('depositForm').classList.add('hidden');
+   $('bookingForm').classList.add('hidden');
+
+   renderAll();
+
+   $('bookingDate').value =
+      dateISO(new Date());
+
+})();
+</script>
+</body>
+</html>
