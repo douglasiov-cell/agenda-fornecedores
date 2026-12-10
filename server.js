@@ -123,14 +123,20 @@ app.put('/api/dados', async (req, res) => {
 
         if (suppliers.length) {
 
-            await supabase
-                .from('fornecedores')
-                .insert(
-                    suppliers.map(x => ({
-                        código: x.code,
-                        nome: x.name
-                    }))
-                );
+           const resultadoFornecedores =
+await supabase
+  .from('fornecedores')
+  .insert(
+    suppliers.map(x => ({
+      código: x.code || '',
+      nome: x.name || ''
+    }))
+  );
+
+console.log(
+  'INSERT FORNECEDORES:',
+  resultadoFornecedores
+);
 
         }
 
