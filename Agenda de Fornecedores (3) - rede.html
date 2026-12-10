@@ -276,6 +276,7 @@ async function load(){
 }
 
 async function persist(){
+	console.log('PERSIST EXECUTADO');
   try {
     const API_URL = '/api/dados';
 
@@ -350,7 +351,7 @@ function openDepositForm(){
  $('depositForm').classList.remove('hidden');
 }
 
-function saveSupplier(){
+async function saveSupplier(){
  let id=$('supplierEditId').value;
  let code=$('supplierCode').value.trim();
  let name=$('supplierName').value.trim();
@@ -378,15 +379,24 @@ function saveSupplier(){
    suppliers.push({id:uid(),code:code,name:name});
  }
 
- persist();
- $('supplierEditId').value='';
- $('supplierCode').value='';
- $('supplierName').value='';
- $('supplierFormTitle').textContent='Cadastro de fornecedor';
- closeForm('supplierForm');
- renderAll();
- alert('Fornecedor salvo com sucesso!');
-}
+persist().then(ok => {
+
+  if(!ok) return;
+
+  $('supplierEditId').value='';
+  $('supplierCode').value='';
+  $('supplierName').value='';
+
+  $('supplierFormTitle').textContent=
+    'Cadastro de fornecedor';
+
+  closeForm('supplierForm');
+
+  renderAll();
+
+  alert('Fornecedor salvo com sucesso!');
+
+});
 
 function editSupplier(id){
  let s=supplierById(id);
@@ -406,7 +416,9 @@ function removeSupplier(id){
  }
  if(confirm('Excluir este fornecedor?')){
    suppliers=suppliers.filter(s=>s.id!==id);
-   persist();
+   const ok = await persist();
+
+	if(!ok) return;
    renderAll();
  }
 }
