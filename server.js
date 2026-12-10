@@ -22,16 +22,19 @@ app.get('/api/dados', async (req, res) => {
             await supabase
                 .from('fornecedores')
                 .select('*');
+        console.log('FORNECEDORES:', fornecedores);
 
         const { data: depositos } =
             await supabase
                 .from('depósitos')
                 .select('*');
+        console.log('DEPOSITOS:', depositos);
 
         const { data: agendamentos } =
             await supabase
                 .from('agendamentos')
                 .select('*');
+        console.log('AGENDAMENTOS:', agendamentos);
 
         const suppliers = (fornecedores || []).map(x => ({
             id: String(x.id),
