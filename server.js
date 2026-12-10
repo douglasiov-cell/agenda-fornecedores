@@ -32,7 +32,7 @@ console.log('ERRO FORNECEDORES:', erroFornecedores);
     data: depositos,
     error: erroDepositos
 } = await supabase
-    .from('depósitos')
+    .from('depositos')
     .select('*');
 
 console.log('DEPOSITOS:', depositos);
@@ -112,7 +112,7 @@ app.put('/api/dados', async (req, res) => {
             .neq('id', 0);
 
         await supabase
-            .from('depósitos')
+            .from('depositos')
             .delete()
             .neq('id', 0);
 
@@ -137,7 +137,7 @@ app.put('/api/dados', async (req, res) => {
         if (deposits.length) {
 
             await supabase
-                .from('depósitos')
+                .from('depositos')
                 .insert(
                     deposits.map(x => ({
                         nome: x.name
