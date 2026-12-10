@@ -409,7 +409,7 @@ function editSupplier(id){
  window.scrollTo({top:0,behavior:'smooth'});
 }
 
-function removeSupplier(id){
+async function removeSupplier(id){
  if(bookings.some(b=>b.supplierId===id)){
    alert('Este fornecedor possui agendamentos. Não é possível excluí-lo.');
    return;
