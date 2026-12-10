@@ -105,10 +105,9 @@ app.put('/api/dados', async (req, res) => {
             deposits = [],
             bookings = []
         } = req.body;
-        console.log('SUPPLIERS RECEBIDOS:', suppliers);
-        console.log('DEPOSITS RECEBIDOS:', deposits);
-        console.log('BOOKINGS RECEBIDOS:', bookings);
-
+        console.log('SUPPLIERS RECEBIDOS:', JSON.stringify(suppliers));
+        console.log('DEPOSITS RECEBIDOS:', JSON.stringify(deposits));
+        console.log('BOOKINGS RECEBIDOS:', JSON.stringify(bookings));
         await supabase
             .from('fornecedores')
             .delete()
