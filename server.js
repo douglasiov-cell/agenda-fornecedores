@@ -134,6 +134,10 @@ await supabase
       nome: x.name || ''
     }))
   );
+            console.log(
+  'INSERT FORNECEDORES:',
+  JSON.stringify(resultadoFornecedores, null, 2)
+);
 
 console.log(
   'INSERT FORNECEDORES:',
