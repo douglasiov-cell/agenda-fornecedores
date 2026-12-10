@@ -18,23 +18,35 @@ app.get('/api/dados', async (req, res) => {
 
     try {
 
-        const { data: fornecedores } =
-            await supabase
-                .from('fornecedores')
-                .select('*');
-        console.log('FORNECEDORES:', fornecedores);
+        const {
+    data: fornecedores,
+    error: erroFornecedores
+} = await supabase
+    .from('fornecedores')
+    .select('*');
 
-        const { data: depositos } =
-            await supabase
-                .from('depósitos')
-                .select('*');
-        console.log('DEPOSITOS:', depositos);
+console.log('FORNECEDORES:', fornecedores);
+console.log('ERRO FORNECEDORES:', erroFornecedores);
 
-        const { data: agendamentos } =
-            await supabase
-                .from('agendamentos')
-                .select('*');
-        console.log('AGENDAMENTOS:', agendamentos);
+        const {
+    data: depositos,
+    error: erroDepositos
+} = await supabase
+    .from('depósitos')
+    .select('*');
+
+console.log('DEPOSITOS:', depositos);
+console.log('ERRO DEPOSITOS:', erroDepositos);
+
+        const {
+    data: agendamentos,
+    error: erroAgendamentos
+} = await supabase
+    .from('agendamentos')
+    .select('*');
+
+console.log('AGENDAMENTOS:', agendamentos);
+console.log('ERRO AGENDAMENTOS:', erroAgendamentos);
 
         const suppliers = (fornecedores || []).map(x => ({
             id: String(x.id),
