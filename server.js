@@ -137,7 +137,7 @@ await supabase
 
 console.log(
   'INSERT FORNECEDORES:',
-  resultadoFornecedores
+  JSON.stringify(resultadoFornecedores, null, 2)
 );
 
         }
