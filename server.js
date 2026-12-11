@@ -166,26 +166,31 @@ console.log(
 
         if (bookings.length) {
 
-            await supabase
-                .from('agendamentos')
-                .insert(
-                    bookings.map(x => ({
-                        codigofornecedor: x.supplierCode || '',
-                        nomefornecedor: x.supplierName || '',
-                        deposito: x.depositName || '',
-                        dados: x.date || '',
-                        solicitante: x.requester || '',
-                        horainicio: x.start || '',
-                        horafim: x.end || '',
-                        paletes: x.pallets || '',
-                        especificamente: x.notes || '',
-                        motivoatraso: x.delayReason || '',
-                        receptor: x.receiver || '',
-                        status: x.received ? 'Recebido' : 'Agendado',
-                        datarecebimento: x.receivedAt || ''
-                    }))
-                );
+            const resultadoAgendamentos =
+    await supabase
+        .from('agendamentos')
+        .insert(
+            bookings.map(x => ({
+                codigofornecedor: x.supplierCode || '',
+                nomefornecedor: x.supplierName || '',
+                deposito: x.depositName || '',
+                dados: x.date || '',
+                solicitante: x.requester || '',
+                horainicio: x.start || '',
+                horafim: x.end || '',
+                paletes: x.pallets || '',
+                especificamente: x.notes || '',
+                motivoatraso: x.delayReason || '',
+                receptor: x.receiver || '',
+                status: x.received ? 'Recebido' : 'Agendado',
+                datarecebimento: x.receivedAt || ''
+            }))
+        );
 
+console.log(
+    'INSERT AGENDAMENTOS:',
+    JSON.stringify(resultadoAgendamentos, null, 2)
+);
         }
 
         serverVersion = Date.now().toString();
