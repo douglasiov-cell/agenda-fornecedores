@@ -50,7 +50,7 @@ console.log('ERRO AGENDAMENTOS:', erroAgendamentos);
 
         const suppliers = (fornecedores || []).map(x => ({
             id: String(x.id),
-            code: x.código || '',
+            code: x.codigo || '',
             name: x.nome || ''
         }));
 
@@ -61,7 +61,7 @@ console.log('ERRO AGENDAMENTOS:', erroAgendamentos);
 
         const bookings = (agendamentos || []).map(x => ({
             id: String(x.id),
-            supplierCode: x.códigofornecedor || '',
+            supplierCode: x.codigofornecedor || '',
             supplierName: x.nomefornecedor || '',
             depositName: x.depósito || '',
             date: x.dados || '',
@@ -131,7 +131,7 @@ await supabase
   .from('fornecedores')
   .insert(
     suppliers.map(x => ({
-      código: x.code || '',
+      codigo: x.code || '',
       nome: x.name || ''
     }))
   );
@@ -170,7 +170,7 @@ console.log(
                 .from('agendamentos')
                 .insert(
                     bookings.map(x => ({
-                        códigofornecedor: x.supplierCode || '',
+                        codigofornecedor: x.supplierCode || '',
                         nomefornecedor: x.supplierName || '',
                         depósito: x.depositName || '',
                         dados: x.date || '',
