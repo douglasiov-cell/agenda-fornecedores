@@ -166,50 +166,38 @@ console.log(
 
         if (bookings.length) {
 
-            const resultadoAgendamentos =
-    await supabase
-        .from('agendamentos')
-        .insert(
-            bookings.map(x => ({
-                codigofornecedor: x.supplierCode || '',
-                nomefornecedor: x.supplierName || '',
-                deposito: x.depositName || '',
-                dados: x.date || '',
-                solicitante: x.requester || '',
-                horainicio: x.start || '',
-                horafim: x.end || '',
-                paletes: x.pallets || '',
-                especificamente: x.notes || '',
-                motivoatraso: x.delayReason || '',
-                receptor: x.receiver || '',
-                status: x.received ? 'Recebido' : 'Agendado',
-                datarecebimento: x.receivedAt || ''
-            }))
-        );
+    console.log(
+        'BOOKINGS PARA INSERT:',
+        JSON.stringify(bookings, null, 2)
+    );
 
-console.log(
-    'INSERT AGENDAMENTOS:',
-    JSON.stringify(resultadoAgendamentos, null, 2)
-);
-        }
+    const resultadoAgendamentos =
+        await supabase
+            .from('agendamentos')
+            .insert(
+                bookings.map(x => ({
+                    códigofornecedor: x.supplierCode || '',
+                    nomefornecedor: x.supplierName || '',
+                    depósito: x.depositName || '',
+                    dados: x.date || '',
+                    solicitante: x.requester || '',
+                    horainicio: x.start || '',
+                    horafim: x.end || '',
+                    paletes: x.pallets || '',
+                    especificamente: x.notes || '',
+                    motivoatraso: x.delayReason || '',
+                    receptor: x.receiver || '',
+                    status: x.received ? 'Recebido' : 'Agendado',
+                    datarecebimento: x.receivedAt || ''
+                }))
+            );
 
-        serverVersion = Date.now().toString();
+    console.log(
+        'INSERT AGENDAMENTOS:',
+        JSON.stringify(resultadoAgendamentos, null, 2)
+    );
 
-        res.json({
-            sucesso: true,
-            version: serverVersion
-        });
-
-    } catch (err) {
-
-        console.error(err);
-
-        res.status(500).json({
-            erro: err.message
-        });
-
-    }
-
+}
 });
 
 app.get('/', (req, res) => {
