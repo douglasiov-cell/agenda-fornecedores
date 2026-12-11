@@ -63,7 +63,7 @@ console.log('ERRO AGENDAMENTOS:', erroAgendamentos);
             id: String(x.id),
             supplierCode: x.codigofornecedor || '',
             supplierName: x.nomefornecedor || '',
-            depositName: x.depósito || '',
+            depositName: x.deposito || '',
             date: x.dados || '',
             requester: x.solicitante || '',
             start: x.horainicio || '',
@@ -172,7 +172,7 @@ console.log(
                     bookings.map(x => ({
                         codigofornecedor: x.supplierCode || '',
                         nomefornecedor: x.supplierName || '',
-                        depósito: x.depositName || '',
+                        deposito: x.depositName || '',
                         dados: x.date || '',
                         solicitante: x.requester || '',
                         horainicio: x.start || '',
