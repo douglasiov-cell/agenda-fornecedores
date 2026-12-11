@@ -217,6 +217,9 @@ console.log(
     }
 
 });
+
+app.get('/', (req, res) => {
+
     res.sendFile(
         __dirname + '/Agenda de Fornecedores (3) - rede.html'
     );
