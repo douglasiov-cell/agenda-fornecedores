@@ -106,6 +106,7 @@ app.put('/api/dados', async (req, res) => {
             deposits = [],
             bookings = []
         } = req.body;
+        console.log('BOOKINGS LENGTH:', bookings.length);
         console.log('SUPPLIERS RECEBIDOS:', JSON.stringify(suppliers));
         console.log('DEPOSITS RECEBIDOS:', JSON.stringify(deposits));
         console.log('BOOKINGS RECEBIDOS:', JSON.stringify(bookings));
