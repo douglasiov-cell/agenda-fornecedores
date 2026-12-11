@@ -177,7 +177,7 @@ console.log(
                     .from('agendamentos')
                     .insert(
                         bookings.map(x => ({
-                            códigofornecedor: x.supplierCode || '',
+                            nomefornecedor: x.supplierCode || '',
                             nomefornecedor: x.supplierName || '',
                             depósito: x.depositName || '',
                             dados: x.date || '',
