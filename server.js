@@ -179,7 +179,7 @@ console.log(
                         bookings.map(x => ({
                             nomefornecedor: x.supplierCode || '',
                             nomefornecedor: x.supplierName || '',
-                            depósito: x.depositName || '',
+                            deposito: x.depositName || '',
                             dados: x.date || '',
                             solicitante: x.requester || '',
                             horainicio: x.start || '',
