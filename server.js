@@ -126,7 +126,7 @@ app.put('/api/dados', async (req, res) => {
         if (suppliers.length) {
 
            const resultadoFornecedores =
-const resultadoFornecedores =
+
 await supabase
   .from('fornecedores')
   .insert(
