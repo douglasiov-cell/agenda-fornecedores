@@ -179,7 +179,12 @@ console.log(
                     .insert(
                         bookings.map(x => ({
                             nomefornecedor: x.supplierCode || '',
-                            nomefornecedor: x.supplierName || '',
+                           nomefornecedor:
+                            fornecedor?.name ||
+                            suppliers.find(s =>
+                            String(s.code).trim() === String(x.supplierCode || fornecedor?.code || '').trim()
+                            )?.name ||
+                            x.supplierName || '',
                             deposito: x.depositName || '',
                             dados: x.date || '',
                             solicitante: x.requester || '',
