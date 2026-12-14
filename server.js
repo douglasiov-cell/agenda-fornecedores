@@ -166,45 +166,59 @@ console.log(
 
         }
 
-                if (bookings.length) {
+         if (bookings.length) {
 
-            console.log(
-                'BOOKINGS PARA INSERT:',
-                JSON.stringify(bookings, null, 2)
-            );
+    console.log(
+        'BOOKINGS PARA INSERT:',
+        JSON.stringify(bookings, null, 2)
+    );
 
-            const resultadoAgendamentos =
-                await supabase
-                    .from('agendamentos')
-                    .insert(
-                        bookings.map(x => ({
-                            nomefornecedor: x.supplierCode || '',
-                           nomefornecedor:
-                            fornecedor?.name ||
-                            suppliers.find(s =>
-                            String(s.code).trim() === String(x.supplierCode || fornecedor?.code || '').trim()
-                            )?.name ||
-                            x.supplierName || '',
-                            deposito: x.depositName || '',
-                            dados: x.date || '',
-                            solicitante: x.requester || '',
-                            horainicio: x.start || '',
-                            horafim: x.end || '',
-                            paletes: x.pallets || '',
-                            especificamente: x.notes || '',
-                            motivoatraso: x.delayReason || '',
-                            receptor: x.receiver || '',
-                            status: x.received ? 'Recebido' : 'Agendado',
-                            datarecebimento: x.receivedAt || ''
-                        }))
-                    );
+    const resultadoAgendamentos = await supabase
+        .from('agendamentos')
+        .insert(
+            bookings.map(x => {
 
-            console.log(
-                'INSERT AGENDAMENTOS:',
-                JSON.stringify(resultadoAgendamentos, null, 2)
-            );
+                const fornecedor = suppliers.find(
+                    s => String(s.id) === String(x.supplierId)
+                );
 
-        }
+                const depositoSelecionado = deposits.find(
+                    d => String(d.id) === String(x.depositId)
+                );
+
+                return {
+                    codigofornecedor:
+                        fornecedor?.code || x.supplierCode || '',
+
+                    nomefornecedor:
+                        fornecedor?.name || x.supplierName || '',
+
+                    deposito:
+                        depositoSelecionado?.name || x.depositName || '',
+
+                    dados: x.date || '',
+                    solicitante: x.requester || '',
+                    horainicio: x.start || '',
+                    horafim: x.end || '',
+                    paletes: x.pallets || '',
+                    especificamente: x.notes || '',
+                    motivoatraso: x.delayReason || '',
+                    receptor: x.receiver || '',
+                    status: x.received ? 'Recebido' : 'Agendado',
+                    datarecebimento: x.receivedAt || ''
+                };
+            })
+        );
+
+    console.log(
+        'INSERT AGENDAMENTOS:',
+        JSON.stringify(resultadoAgendamentos, null, 2)
+    );
+
+    if (resultadoAgendamentos.error) {
+        throw resultadoAgendamentos.error;
+    }
+
 
         serverVersion = Date.now().toString();
 
