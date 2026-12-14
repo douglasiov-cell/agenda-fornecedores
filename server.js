@@ -209,7 +209,7 @@ console.log(
                 };
             })
         );
-
+    
     console.log(
         'INSERT AGENDAMENTOS:',
         JSON.stringify(resultadoAgendamentos, null, 2)
@@ -218,7 +218,7 @@ console.log(
     if (resultadoAgendamentos.error) {
         throw resultadoAgendamentos.error;
     }
-
+ }
 
         serverVersion = Date.now().toString();
 
