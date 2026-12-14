@@ -486,17 +486,30 @@ function conflict(data,excludeId=''){
  );
 }
 
-function readBooking(prefix){
+
+ function readBooking(prefix){
+
+ const supplierId = $(prefix+'Supplier').value;
+ const depositId = $(prefix+'Deposit').value;
+
+ const fornecedor = suppliers.find(s => String(s.id) === String(supplierId));
+ const deposito = deposits.find(d => String(d.id) === String(depositId));
+
  return {
-   supplierId:$(prefix+'Supplier').value,
-   depositId:$(prefix+'Deposit').value,
-   date:$(prefix+'Date').value,
-   requester:$(prefix+'Requester').value.trim(),
-   start:$(prefix+'Start').value,
-   end:$(prefix+'End').value,
-   pallets:$(prefix+'Pallets').value,
-   delayReason:$(prefix+'Delay').value.trim(),
-   notes:$(prefix+'Notes').value.trim()
+   supplierId: supplierId,
+   depositId: depositId,
+
+   supplierCode: fornecedor ? fornecedor.code : '',
+   supplierName: fornecedor ? fornecedor.name : '',
+   depositName: deposito ? deposito.name : '',
+
+   date: $(prefix+'Date').value,
+   requester: $(prefix+'Requester').value.trim(),
+   start: $(prefix+'Start').value,
+   end: $(prefix+'End').value,
+   pallets: $(prefix+'Pallets').value,
+   delayReason: $(prefix+'Delay').value.trim(),
+   notes: $(prefix+'Notes').value.trim()
  };
 }
 
