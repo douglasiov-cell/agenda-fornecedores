@@ -16,67 +16,73 @@ const supabase = createClient(
 let serverVersion = Date.now().toString();
 
 app.get('/api/dados', async (req, res) => {
-
     try {
 
-        const {
-    data: fornecedores,
-    error: erroFornecedores
-} = await supabase
-    .from('fornecedores')
-    .select('*');
+        const { data: fornecedores, error: erroFornecedores } =
+            await supabase
+                .from('fornecedores')
+                .select('*');
 
-console.log('FORNECEDORES:', fornecedores);
-console.log('ERRO FORNECEDORES:', erroFornecedores);
+        if (erroFornecedores) throw erroFornecedores;
 
-        const {
-    data: depositos,
-    error: erroDepositos
-} = await supabase
-    .from('depositos')
-    .select('*');
+        const { data: depositos, error: erroDepositos } =
+            await supabase
+                .from('depositos')
+                .select('*');
 
-console.log('DEPOSITOS:', depositos);
-console.log('ERRO DEPOSITOS:', erroDepositos);
+        if (erroDepositos) throw erroDepositos;
 
-        const {
-    data: agendamentos,
-    error: erroAgendamentos
-} = await supabase
-    .from('agendamentos')
-    .select('*');
+        const { data: agendamentos, error: erroAgendamentos } =
+            await supabase
+                .from('agendamentos')
+                .select('*');
 
-console.log('AGENDAMENTOS:', agendamentos);
-console.log('ERRO AGENDAMENTOS:', erroAgendamentos);
+        if (erroAgendamentos) throw erroAgendamentos;
 
         const suppliers = (fornecedores || []).map(x => ({
-            id: String(x.id),
+            id: String(x.app_id || x.id),
             code: x.codigo || '',
             name: x.nome || ''
         }));
 
         const deposits = (depositos || []).map(x => ({
-            id: String(x.id),
+            id: String(x.app_id || x.id),
             name: x.nome || ''
         }));
 
-        const bookings = (agendamentos || []).map(x => ({
-            id: String(x.id),
-            supplierCode: x.codigofornecedor || '',
-            supplierName: x.nomefornecedor || '',
-            depositName: x.deposito || '',
-            date: x.dados || '',
-            requester: x.solicitante || '',
-            start: x.horainicio || '',
-            end: x.horafim || '',
-            pallets: x.paletes || '',
-            notes: x.especificamente || '',
-            delayReason: x.motivoatraso || '',
-            receiver: x.receptor || '',
-            received: x.status === 'Recebido',
-            receivedAt: x.datarecebimento || '',
-            createdAt: x.criado_em || ''
-        }));
+        const bookings = (agendamentos || []).map(x => {
+
+            const fornecedor = suppliers.find(s =>
+                String(s.code) === String(x.codigofornecedor)
+            );
+
+            const deposito = deposits.find(d =>
+                d.name === x.deposito
+            );
+
+            return {
+                id: String(x.app_id || x.id),
+
+                supplierId: fornecedor?.id || '',
+                depositId: deposito?.id || '',
+
+                supplierCode: x.codigofornecedor || '',
+                supplierName: x.nomefornecedor || '',
+                depositName: x.deposito || '',
+
+                date: x.dados || '',
+                requester: x.solicitante || '',
+                start: x.horainicio || '',
+                end: x.horafim || '',
+                pallets: x.paletes || '',
+                notes: x.especificamente || '',
+                delayReason: x.motivoatraso || '',
+                receiver: x.receptor || '',
+                received: x.status === 'Recebido',
+                receivedAt: x.datarecebimento || '',
+                createdAt: x.criado_em || ''
+            };
+        });
 
         res.json({
             suppliers,
@@ -87,138 +93,85 @@ console.log('ERRO AGENDAMENTOS:', erroAgendamentos);
 
     } catch (err) {
 
-        console.error(err);
+        console.error('Erro ao carregar dados:', err);
 
         res.status(500).json({
-            erro: err.message
+            erro: 'Falha ao carregar dados.',
+            detalhe: err.message
         });
 
     }
-
 });
-
 app.put('/api/dados', async (req, res) => {
-
     try {
+        const { suppliers, deposits, bookings } = req.body || {};
 
-        const {
-            suppliers = [],
-            deposits = [],
-            bookings = []
-        } = req.body;
-        console.log('BOOKINGS LENGTH:', bookings.length);
-        console.log('SUPPLIERS RECEBIDOS:', JSON.stringify(suppliers));
-        console.log('DEPOSITS RECEBIDOS:', JSON.stringify(deposits));
-        console.log('BOOKINGS RECEBIDOS:', JSON.stringify(bookings));
-        await supabase
-            .from('fornecedores')
-            .delete()
-            .neq('id', 0);
-
-        await supabase
-            .from('depositos')
-            .delete()
-            .neq('id', 0);
-
-        await supabase
-            .from('agendamentos')
-            .delete()
-            .neq('id', 0);
-
-        if (suppliers.length) {
-
-           const resultadoFornecedores =
-
-await supabase
-  .from('fornecedores')
-  .insert(
-    suppliers.map(x => ({
-      codigo: x.code || '',
-      nome: x.name || ''
-    }))
-  );
-
-console.log(
-  'INSERT FORNECEDORES:',
-  JSON.stringify(resultadoFornecedores, null, 2)
-);
-            console.log(
-  'INSERT FORNECEDORES:',
-  JSON.stringify(resultadoFornecedores, null, 2)
-);
-
-console.log(
-  'INSERT FORNECEDORES:',
-  JSON.stringify(resultadoFornecedores, null, 2)
-);
-
+        if (
+            !Array.isArray(suppliers) ||
+            !Array.isArray(deposits) ||
+            !Array.isArray(bookings)
+        ) {
+            return res.status(400).json({
+                erro: 'Dados incompletos.'
+            });
         }
 
-        if (deposits.length) {
+        const salvar = async (tabela, registros) => {
+            if (!registros.length) return;
 
-            await supabase
-                .from('depositos')
-                .insert(
-                    deposits.map(x => ({
-                        nome: x.name
-                    }))
-                );
+            const { error } = await supabase
+                .from(tabela)
+                .upsert(registros, {
+                    onConflict: 'app_id'
+                });
 
-        }
+            if (error) throw error;
+        };
 
-         if (bookings.length) {
+        const fornecedores = suppliers.map(s => ({
+            app_id: String(s.id),
+            codigo: s.code || '',
+            nome: s.name || ''
+        }));
 
-    console.log(
-        'BOOKINGS PARA INSERT:',
-        JSON.stringify(bookings, null, 2)
-    );
+        const depositos = deposits.map(d => ({
+            app_id: String(d.id),
+            nome: d.name || ''
+        }));
 
-    const resultadoAgendamentos = await supabase
-        .from('agendamentos')
-        .insert(
-            bookings.map(x => {
+        const agendamentos = bookings.map(b => {
+            const fornecedor = suppliers.find(
+                s => String(s.id) === String(b.supplierId)
+            );
 
-                const fornecedor = suppliers.find(
-                    s => String(s.id) === String(x.supplierId)
-                );
+            const deposito = deposits.find(
+                d => String(d.id) === String(b.depositId)
+            );
 
-                const depositoSelecionado = deposits.find(
-                    d => String(d.id) === String(x.depositId)
-                );
+            return {
+                app_id: String(b.id),
+                codigofornecedor:
+                    fornecedor?.code || b.supplierCode || '',
+                nomefornecedor:
+                    fornecedor?.name || b.supplierName || '',
+                deposito:
+                    deposito?.name || b.depositName || '',
+                dados: b.date || '',
+                solicitante: b.requester || '',
+                horainicio: b.start || '',
+                horafim: b.end || '',
+                paletes: b.pallets || '',
+                especificamente: b.notes || '',
+                motivoatraso: b.delayReason || '',
+                receptor: b.receiver || '',
+                status: b.received ? 'Recebido' : 'Agendado',
+                datarecebimento: b.receivedAt || ''
+            };
+        });
 
-                return {
-                    codigofornecedor:
-                        fornecedor?.code || x.supplierCode || '',
-
-                    nomefornecedor:
-                        fornecedor?.name || x.supplierName || '',
-
-                    deposito:
-                        depositoSelecionado?.name || x.depositName || '',
-
-                    dados: x.date || '',
-                    solicitante: x.requester || '',
-                    horainicio: x.start || '',
-                    horafim: x.end || '',
-                    paletes: x.pallets || '',
-                    especificamente: x.notes || '',
-                    motivoatraso: x.delayReason || '',
-                    receptor: x.receiver || '',
-                    status: x.received ? 'Recebido' : 'Agendado',
-                    datarecebimento: x.receivedAt || ''
-                };
-            })
-        );
-    
-    console.log(
-        'INSERT AGENDAMENTOS:',
-        JSON.stringify(resultadoAgendamentos, null, 2)
-    );
-
-    if (resultadoAgendamentos.error) {
-        throw resultadoAgendamentos.error;
-    }
- }
+        await salvar('fornecedores', fornecedores);
+        await salvar('depositos', depositos);
+        await salvar('agendamentos', agendamentos);
 
         serverVersion = Date.now().toString();
 
@@ -228,15 +181,13 @@ console.log(
         });
 
     } catch (err) {
-
-        console.error(err);
+        console.error('Erro ao salvar:', err);
 
         res.status(500).json({
-            erro: err.message
+            erro: 'Falha ao salvar no Supabase.',
+            detalhe: err.message
         });
-
     }
-
 });
 
 app.get('/', (req, res) => {
