@@ -275,29 +275,81 @@ async function load(){
   }
 }
 
-async function persist(){
-	console.log('PERSIST EXECUTADO');
+async function persist(exigirSenhaFornecedor = false) {
+  console.log('PERSIST EXECUTADO');
+
   try {
     const API_URL = '/api/dados';
 
-	const response = await fetch(API_URL,{
+    const headers = {
+      'Content-Type': 'application/json',
+      'If-Match': serverVersion
+    };
+
+    if (exigirSenhaFornecedor) {
+      const senha = prompt(
+        '🔐 Acesso restrito\nDigite a senha para alterar fornecedores:'
+      );
+
+      if (senha === null) {
+        return false;
+      }
+
+      if (!senha.trim()) {
+        alert('Digite a senha para continuar.');
+        return false;
+      }
+
+      headers['x-fornecedores-senha'] = senha;
+    }
+
+    const response = await fetch(API_URL, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json', 'If-Match': serverVersion },
-      body: JSON.stringify({ suppliers, deposits, bookings })
+      headers,
+      body: JSON.stringify({
+        suppliers,
+        deposits,
+        bookings
+      })
     });
+
     const result = await response.json();
-    if(response.status === 409){
-      alert('Outro usuário alterou a Agenda enquanto você estava trabalhando. Os dados foram atualizados do servidor; confira sua operação e tente novamente.');
+
+    if (response.status === 403) {
+      alert('Senha incorreta ou acesso não autorizado.');
+      return false;
+    }
+
+    if (response.status === 409) {
+      alert(
+        'Outro usuário alterou a Agenda. Os dados serão atualizados.'
+      );
+
       await load();
       renderAll();
       return false;
     }
-    if(!response.ok) throw new Error(result.detalhe || result.erro || ('HTTP '+response.status));
+
+    if (!response.ok) {
+      throw new Error(
+        result.detalhe ||
+        result.erro ||
+        'HTTP ' + response.status
+      );
+    }
+
     serverVersion = result.version || serverVersion;
+
     return true;
-  } catch(e) {
+
+  } catch (e) {
     console.error('Falha ao salvar no servidor:', e);
-    alert('Não foi possível salvar no Excel central. Sua alteração não foi confirmada. Verifique a conexão e tente novamente.');
+
+    alert(
+      'Não foi possível salvar no servidor. ' +
+      'Sua alteração não foi confirmada.'
+    );
+
     return false;
   }
 }
@@ -352,42 +404,64 @@ function openDepositForm(){
 }
 
 async function saveSupplier(){
- let id=$('supplierEditId').value;
- let code=$('supplierCode').value.trim();
- let name=$('supplierName').value.trim();
 
- if(!code||!name){
-   alert('Preencha o código e o nome do fornecedor.');
-   return;
- }
+  let id = $('supplierEditId').value;
+  let code = $('supplierCode').value.trim();
+  let name = $('supplierName').value.trim();
 
- let duplicate=suppliers.find(s=>
-   s.id!==id&&normalize(s.code)===normalize(code)
- );
+  if(!code || !name){
+    alert('Preencha o código e o nome do fornecedor.');
+    return;
+  }
 
- if(duplicate){
-   alert('Este código já está cadastrado para '+duplicate.name+'.');
-   return;
- }
+  let duplicate = suppliers.find(s =>
+    String(s.id) !== String(id) &&
+    normalize(s.code) === normalize(code)
+  );
 
- if(id){
-   let s=supplierById(id);
-   if(!s){alert('Fornecedor não encontrado.');return}
-   s.code=code;
-   s.name=name;
- }else{
-   suppliers.push({id:uid(),code:code,name:name});
- }
+  if(duplicate){
+    alert('Este código já está cadastrado para ' + duplicate.name + '.');
+    return;
+  }
 
-persist().then(ok => {
+  // Guarda uma cópia para restaurar caso o salvamento falhe
+  const fornecedoresAntes = suppliers.map(s => ({...s}));
 
-  if(!ok) return;
+  if(id){
+    let s = supplierById(id);
 
-  $('supplierEditId').value='';
-  $('supplierCode').value='';
-  $('supplierName').value='';
+    if(!s){
+      alert('Fornecedor não encontrado.');
+      return;
+    }
 
-  $('supplierFormTitle').textContent=
+    s.code = code;
+    s.name = name;
+
+  } else {
+
+    suppliers.push({
+      id: uid(),
+      code: code,
+      name: name
+    });
+
+  }
+
+  // Solicita a senha e aguarda a confirmação do servidor
+  const ok = await persist(true);
+
+  if(!ok){
+    suppliers = fornecedoresAntes;
+    renderAll();
+    return;
+  }
+
+  $('supplierEditId').value = '';
+  $('supplierCode').value = '';
+  $('supplierName').value = '';
+
+  $('supplierFormTitle').textContent =
     'Cadastro de fornecedor';
 
   closeForm('supplierForm');
@@ -395,8 +469,6 @@ persist().then(ok => {
   renderAll();
 
   alert('Fornecedor salvo com sucesso!');
-
-});
 }
 	
 
@@ -412,34 +484,37 @@ function editSupplier(id){
 }
 
 async function removeSupplier(id){
- if(bookings.some(b=>b.supplierId===id)){
-   alert('Este fornecedor possui agendamentos. Não é possível excluí-lo.');
-   return;
- }
- if(confirm('Excluir este fornecedor?')){
-   suppliers=suppliers.filter(s=>s.id!==id);
-   const ok = await persist();
 
-	if(!ok) return;
-   renderAll();
- }
+  if(bookings.some(b => String(b.supplierId) === String(id))){
+    alert('Este fornecedor possui agendamentos. Não é possível excluí-lo.');
+    return;
+  }
+
+  if(!confirm('Excluir este fornecedor?')){
+    return;
+  }
+
+  // Guarda os fornecedores antes da alteração
+  const fornecedoresAntes = suppliers.map(s => ({...s}));
+
+  // Remove o fornecedor da lista local
+  suppliers = suppliers.filter(
+    s => String(s.id) !== String(id)
+  );
+
+  // Solicita a senha e tenta salvar
+  const ok = await persist(true);
+
+  if(!ok){
+    suppliers = fornecedoresAntes;
+    renderAll();
+    return;
+  }
+
+  renderAll();
+
+  alert('Fornecedor excluído com sucesso!');
 }
-
-function saveDeposit(){
- let name=$('depositName').value.trim();
- if(!name){alert('Informe o nome do depósito.');return}
- if(deposits.some(d=>normalize(d.name)===normalize(name))){
-   alert('Este depósito já existe.');
-   return;
- }
- deposits.push({id:uid(),name});
- $('depositName').value='';
- persist();
- closeForm('depositForm');
- renderAll();
- alert('Depósito cadastrado!');
-}
-
 function removeDeposit(id){
  if(bookings.some(b=>b.depositId===id)){
    alert('Este depósito possui agendamentos. Não é possível excluí-lo.');
