@@ -224,7 +224,81 @@ if (fornecedoresAlterados || fornecedoresExcluidos) {
         });
     }
 });
+app.delete('/api/fornecedores/:id', async (req, res) => {
+    try {
+        const senha = req.headers['x-fornecedores-senha'];
 
+        if (
+            !process.env.FORNECEDORES_SENHA ||
+            senha !== process.env.FORNECEDORES_SENHA
+        ) {
+            return res.status(403).json({
+                erro: 'Senha incorreta ou não informada.'
+            });
+        }
+
+        const id = String(req.params.id);
+
+        // Localiza o fornecedor
+        const { data: fornecedor, error: erroFornecedor } =
+            await supabase
+                .from('fornecedores')
+                .select('app_id, codigo')
+                .eq('app_id', id)
+                .maybeSingle();
+
+        if (erroFornecedor) throw erroFornecedor;
+
+        if (!fornecedor) {
+            return res.status(404).json({
+                erro: 'Fornecedor não encontrado.'
+            });
+        }
+
+        // Verifica agendamentos vinculados pelo código
+        const { count, error: erroAgendamentos } =
+            await supabase
+                .from('agendamentos')
+                .select('id', { count: 'exact', head: true })
+                .eq('codigofornecedor', fornecedor.codigo);
+
+        if (erroAgendamentos) throw erroAgendamentos;
+
+        if (count > 0) {
+            return res.status(409).json({
+                erro: 'Este fornecedor possui agendamentos e não pode ser excluído.'
+            });
+        }
+
+        // Exclui somente o fornecedor solicitado
+        const { data: excluidos, error: erroExclusao } =
+            await supabase
+                .from('fornecedores')
+                .delete()
+                .eq('app_id', id)
+                .select('app_id');
+
+        if (erroExclusao) throw erroExclusao;
+
+        if (!excluidos || excluidos.length === 0) {
+            return res.status(404).json({
+                erro: 'Fornecedor não encontrado para exclusão.'
+            });
+        }
+
+        res.json({
+            sucesso: true
+        });
+
+    } catch (err) {
+        console.error('Erro ao excluir fornecedor:', err);
+
+        res.status(500).json({
+            erro: 'Falha ao excluir fornecedor.',
+            detalhe: err.message
+        });
+    }
+});
 app.get('/', (req, res) => {
 
     res.sendFile(
