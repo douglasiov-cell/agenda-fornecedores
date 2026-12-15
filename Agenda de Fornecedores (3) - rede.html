@@ -485,35 +485,66 @@ function editSupplier(id){
 
 async function removeSupplier(id){
 
+  const fornecedor = supplierById(id);
+
+  if(!fornecedor){
+    alert('Fornecedor não encontrado.');
+    return;
+  }
+
   if(bookings.some(b => String(b.supplierId) === String(id))){
     alert('Este fornecedor possui agendamentos. Não é possível excluí-lo.');
     return;
   }
 
-  if(!confirm('Excluir este fornecedor?')){
+  if(!confirm('Deseja realmente excluir o fornecedor ' + fornecedor.name + '?')){
     return;
   }
 
-  // Guarda os fornecedores antes da alteração
-  const fornecedoresAntes = suppliers.map(s => ({...s}));
+  const senha = prompt('Digite a senha para excluir este fornecedor:');
 
-  // Remove o fornecedor da lista local
-  suppliers = suppliers.filter(
-    s => String(s.id) !== String(id)
-  );
+  if(senha === null) return;
 
-  // Solicita a senha e tenta salvar
-  const ok = await persist(true);
+  if(!senha.trim()){
+    alert('Informe a senha.');
+    return;
+  }
 
-  if(!ok){
-    suppliers = fornecedoresAntes;
+  try {
+
+    const response = await fetch(
+      '/api/fornecedores/' + encodeURIComponent(id),
+      {
+        method: 'DELETE',
+        headers: {
+          'x-fornecedores-senha': senha
+        }
+      }
+    );
+
+    const resultado = await response.json();
+
+    if(!response.ok){
+      alert(resultado.erro || 'Não foi possível excluir o fornecedor.');
+      return;
+    }
+
+    // Atualiza a lista somente depois da exclusão confirmada
+    suppliers = suppliers.filter(
+      s => String(s.id) !== String(id)
+    );
+
     renderAll();
-    return;
+
+    alert('Fornecedor excluído com sucesso!');
+
+  } catch(e){
+
+    console.error('Erro ao excluir fornecedor:', e);
+
+    alert('Não foi possível conectar ao servidor.');
+
   }
-
-  renderAll();
-
-  alert('Fornecedor excluído com sucesso!');
 }
 function removeDeposit(id){
  if(bookings.some(b=>b.depositId===id)){
