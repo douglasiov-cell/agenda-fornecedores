@@ -287,9 +287,8 @@ async function persist(exigirSenhaFornecedor = false) {
     };
 
     if (exigirSenhaFornecedor) {
-      const senha = prompt(
-        '🔐 Acesso restrito\nDigite a senha para alterar fornecedores:'
-      );
+	  const senha = await solicitarSenhaFornecedor();
+
 
       if (senha === null) {
         return false;
@@ -501,7 +500,7 @@ async function removeSupplier(id){
     return;
   }
 
-  const senha = prompt('Digite a senha para excluir este fornecedor:');
+  const senha = await solicitarSenhaFornecedor();
 
   if(senha === null) return;
 
@@ -950,6 +949,108 @@ function goToday(){
       dateISO(new Date());
 
 })();
+	function solicitarSenhaFornecedor() {
+  return new Promise(resolve => {
+
+    const modal = document.getElementById('modalSenhaFornecedor');
+    const campo = document.getElementById('campoSenhaFornecedor');
+    const confirmar = document.getElementById('btnConfirmarSenha');
+    const cancelar = document.getElementById('btnCancelarSenha');
+
+    campo.value = '';
+    modal.style.display = 'flex';
+
+    function fechar(senha) {
+      modal.style.display = 'none';
+
+      confirmar.removeEventListener('click', confirmarSenha);
+      cancelar.removeEventListener('click', cancelarSenha);
+      campo.removeEventListener('keydown', teclaPressionada);
+
+      campo.value = '';
+      resolve(senha);
+    }
+
+    function confirmarSenha() {
+      if (!campo.value.trim()) {
+        alert('Digite a senha.');
+        return;
+      }
+
+      fechar(campo.value);
+    }
+
+    function cancelarSenha() {
+      fechar(null);
+    }
+
+    function teclaPressionada(evento) {
+      if (evento.key === 'Enter') confirmarSenha();
+      if (evento.key === 'Escape') cancelarSenha();
+    }
+
+    confirmar.addEventListener('click', confirmarSenha);
+    cancelar.addEventListener('click', cancelarSenha);
+    campo.addEventListener('keydown', teclaPressionada);
+
+    campo.focus();
+  });
+}
 </script>
+	<!-- Janela de senha dos fornecedores -->
+<div id="modalSenhaFornecedor" style="
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,0.55);
+  z-index:9999;
+  align-items:center;
+  justify-content:center;
+">
+  <div style="
+    background:white;
+    padding:25px;
+    border-radius:12px;
+    width:90%;
+    max-width:350px;
+    box-shadow:0 8px 30px rgba(0,0,0,0.25);
+  ">
+    <h3>🔐 Acesso restrito</h3>
+
+    <p>Digite a senha para continuar:</p>
+
+    <input
+      type="password"
+      id="campoSenhaFornecedor"
+      placeholder="Digite sua senha"
+      autocomplete="off"
+      style="
+        width:100%;
+        padding:10px;
+        margin-bottom:15px;
+        box-sizing:border-box;
+      "
+    >
+
+    <div style="display:flex;gap:10px;">
+      <button
+        type="button"
+        id="btnConfirmarSenha"
+        style="flex:1;"
+      >
+        Confirmar
+      </button>
+
+      <button
+        type="button"
+        id="btnCancelarSenha"
+        style="flex:1;"
+      >
+        Cancelar
+      </button>
+    </div>
+  </div>
+</div>
+
 </body>
 </html>
