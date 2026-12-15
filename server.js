@@ -115,6 +115,41 @@ app.put('/api/dados', async (req, res) => {
                 erro: 'Dados incompletos.'
             });
         }
+        // Verifica se algum fornecedor foi cadastrado ou editado
+const { data: fornecedoresAtuais, error: erroConsulta } =
+    await supabase
+        .from('fornecedores')
+        .select('app_id, codigo, nome');
+
+if (erroConsulta) throw erroConsulta;
+
+const fornecedoresAlterados = suppliers.some(s => {
+    const atual = fornecedoresAtuais.find(
+        f => String(f.app_id) === String(s.id)
+    );
+
+    return !atual ||
+        String(atual.codigo || '') !== String(s.code || '') ||
+        String(atual.nome || '') !== String(s.name || '');
+});
+
+// Também identifica exclusões
+const fornecedoresExcluidos = fornecedoresAtuais.some(f =>
+    !suppliers.some(s => String(s.id) === String(f.app_id))
+);
+
+if (fornecedoresAlterados || fornecedoresExcluidos) {
+    const senhaInformada = req.headers['x-fornecedores-senha'];
+
+    if (
+        !process.env.FORNECEDORES_SENHA ||
+        senhaInformada !== process.env.FORNECEDORES_SENHA
+    ) {
+        return res.status(403).json({
+            erro: 'Senha de fornecedores incorreta ou não informada.'
+        });
+    }
+}
 
         const salvar = async (tabela, registros) => {
             if (!registros.length) return;
