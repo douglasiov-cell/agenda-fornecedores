@@ -140,7 +140,30 @@ const fornecedoresAlterados = suppliers.some(s => {
 const fornecedoresExcluidos = fornecedoresAtuais.some(f =>
     !suppliers.some(s => String(s.id) === String(f.app_id))
 );
+// Consulta os depósitos existentes no Supabase
+const { data: depositosAtuais, error: erroDepositos } =
+    await supabase
+        .from('depositos')
+        .select('app_id, nome');
 
+if (erroDepositos) throw erroDepositos;
+
+// Identifica depósitos novos ou alterados
+const depositosAlterados = deposits.some(d => {
+    const atual = depositosAtuais.find(
+        x => String(x.app_id) === String(d.id)
+    );
+
+    return !atual ||
+        String(atual.nome || '') !== String(d.name || '');
+});
+
+// Identifica depósitos removidos
+const depositosExcluidos = depositosAtuais.some(d =>
+    !deposits.some(x =>
+        String(x.id) === String(d.app_id)
+    )
+);
 if (fornecedoresAlterados || fornecedoresExcluidos) {
     const senhaInformada = req.headers['x-fornecedores-senha'];
 
