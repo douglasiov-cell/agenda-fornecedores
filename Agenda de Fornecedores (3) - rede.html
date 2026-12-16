@@ -467,23 +467,18 @@ function openDepositForm(){
     return;
   }
 
-  const senha = await solicitarSenhaFornecedor();
+  const anterior = deposits.map(d => ({...d}));
 
-  if(senha === null) return;
-
-  const novoDeposito = {
+  deposits.push({
     id: uid(),
     name: name
-  };
+  });
 
-  deposits.push(novoDeposito);
-
-  const anterior = deposits.length - 1;
-
-  const ok = await persist();
+  // Solicita a mesma senha dos fornecedores
+  const ok = await persist(true);
 
   if(!ok){
-    deposits.splice(anterior, 1);
+    deposits = anterior;
     renderAll();
     return;
   }
@@ -493,7 +488,7 @@ function openDepositForm(){
   closeForm('depositForm');
   renderAll();
 
-  alert('Depósito cadastrado!');
+  alert('Depósito cadastrado com sucesso!');
 }
 
 async function saveSupplier(){
