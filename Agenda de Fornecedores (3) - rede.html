@@ -453,6 +453,48 @@ function openDepositForm(){
  $('depositName').value='';
  $('depositForm').classList.remove('hidden');
 }
+	async function saveDeposit(){
+
+  const name = $('depositName').value.trim();
+
+  if(!name){
+    alert('Informe o nome do depósito.');
+    return;
+  }
+
+  if(deposits.some(d => normalize(d.name) === normalize(name))){
+    alert('Este depósito já existe.');
+    return;
+  }
+
+  const senha = await solicitarSenhaFornecedor();
+
+  if(senha === null) return;
+
+  const novoDeposito = {
+    id: uid(),
+    name: name
+  };
+
+  deposits.push(novoDeposito);
+
+  const anterior = deposits.length - 1;
+
+  const ok = await persist();
+
+  if(!ok){
+    deposits.splice(anterior, 1);
+    renderAll();
+    return;
+  }
+
+  $('depositName').value = '';
+
+  closeForm('depositForm');
+  renderAll();
+
+  alert('Depósito cadastrado!');
+}
 
 async function saveSupplier(){
 
