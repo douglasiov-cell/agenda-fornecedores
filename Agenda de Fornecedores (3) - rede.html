@@ -732,14 +732,7 @@ $('infoRecusa').style.display = recusado ? 'block' : 'none';
 $('textoMotivoRecusa').textContent = recusado
   ? (b.refusalReason || 'Motivo não informado')
   : '';
-	const recusado = b.status === 'Recusado';
-
-$('infoRecusa').style.display = recusado ? 'block' : 'none';
-
-$('textoMotivoRecusa').textContent =
-  recusado
-    ? (b.refusalReason || 'Motivo não informado')
-    : '';
+	
  $('editModal').style.display='flex';
 }
 
