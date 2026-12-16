@@ -634,15 +634,15 @@ function newBookingForm(){
 }
 
 function conflict(data,excludeId=''){
- return bookings.some(b=>
-   b.id!==excludeId&&
-   b.depositId===data.depositId&&
-   b.date===data.date&&
-   data.start<b.end&&
-   data.end>b.start
- );
+  return bookings.some(b =>
+    String(b.id) !== String(excludeId) &&
+    b.status !== 'Recusado' &&
+    String(b.depositId) === String(data.depositId) &&
+    b.date === data.date &&
+    data.start < b.end &&
+    data.end > b.start
+  );
 }
-
 
  function readBooking(prefix){
 
