@@ -39,6 +39,23 @@ th{background:#edf2f7}
 .tag{display:inline-block;background:#e2e8f0;padding:4px 7px;border-radius:4px;font-size:11px}
 .filterinfo{background:#eaf2ff;padding:10px;border-radius:7px;margin-top:10px;font-size:13px}
 @media(max-width:700px){main{padding:9px}.calendar{grid-template-columns:repeat(7,145px)}}
+	.event.scheduled {
+  background: #fff3cd;
+  border-left: 5px solid #ffc107;
+  color: #664d03;
+}
+
+.event.received {
+  background: #d1e7dd;
+  border-left: 5px solid #198754;
+  color: #0f5132;
+}
+
+.event.refused {
+  background: #f8d7da;
+  border-left: 5px solid #dc3545;
+  color: #842029;
+}
 </style>
 </head>
 <body>
@@ -228,6 +245,17 @@ Digite um código para visualizar somente as datas agendadas daquele fornecedor.
 <textarea id="editNotes" rows="2"></textarea>
 <div class="actions" style="margin-top:12px">
 <button onclick="saveEdit()">Salvar alterações</button>
+<button type="button"
+        style="background:#198754;color:white;"
+        onclick="receberAgendamento()">
+  ✅ RECEBER
+</button>
+
+<button type="button"
+        style="background:#dc3545;color:white;"
+        onclick="recusarAgendamento()">
+  ❌ RECUSAR
+</button>	
 <button class="secondary" onclick="closeEdit()">Cancelar</button>
 <button class="danger" onclick="deleteBooking()">Excluir agendamento</button>
 </div>
@@ -678,21 +706,106 @@ function openEdit(id){
 
 function closeEdit(){$('editModal').style.display='none'}
 
-function saveEdit(){
- let id=$('editId').value;
- let b=bookings.find(x=>x.id===id);
- if(!b)return;
- let updated=readBooking('edit');
- if(!validateBooking(updated))return;
- if(conflict(updated,id)){
-   alert('Conflito: já existe outro agendamento neste depósito, data e horário.');
-   return;
- }
- Object.assign(b,updated);
- persist();
- closeEdit();
- renderAll();
- alert('Alterações salvas!');
+async function saveEdit(){
+  let id = $('editId').value;
+  let b = bookings.find(x => String(x.id) === String(id));
+
+  if(!b) return;
+
+  let updated = readBooking('edit');
+
+  if(!validateBooking(updated)) return;
+
+  if(conflict(updated,id)){
+    alert('Conflito: já existe outro agendamento neste depósito, data e horário.');
+    return;
+  }
+
+  const anterior = {...b};
+
+  Object.assign(b,updated);
+
+  const ok = await persist();
+
+  if(!ok){
+    Object.assign(b,anterior);
+    renderAll();
+    return;
+  }
+
+  closeEdit();
+  renderAll();
+
+  alert('Alterações salvas!');
+}
+	async function receberAgendamento() {
+  const id = $('editId').value;
+  const b = bookings.find(x => String(x.id) === String(id));
+  if (!b) return;
+
+  const recebedor = prompt('Informe o nome do recebedor:');
+  if (recebedor === null) return;
+
+  if (!recebedor.trim()) {
+    alert('Informe o nome do recebedor.');
+    return;
+  }
+
+  const anterior = {...b};
+
+  b.status = 'Recebido';
+  b.received = true;
+  b.receiver = recebedor.trim();
+  b.receivedAt = new Date().toISOString();
+  b.refusalReason = '';
+  b.refusedAt = null;
+
+  const ok = await persist();
+
+  if (!ok) {
+    Object.assign(b, anterior);
+    renderAll();
+    return;
+  }
+
+  closeEdit();
+  renderAll();
+  alert('Recebimento confirmado!');
+}
+
+async function recusarAgendamento() {
+  const id = $('editId').value;
+  const b = bookings.find(x => String(x.id) === String(id));
+  if (!b) return;
+
+  const motivo = prompt('Informe o motivo da recusa:');
+  if (motivo === null) return;
+
+  if (!motivo.trim()) {
+    alert('Informe o motivo da recusa.');
+    return;
+  }
+
+  const anterior = {...b};
+
+  b.status = 'Recusado';
+  b.received = false;
+  b.receiver = '';
+  b.receivedAt = '';
+  b.refusalReason = motivo.trim();
+  b.refusedAt = new Date().toISOString();
+
+  const ok = await persist();
+
+  if (!ok) {
+    Object.assign(b, anterior);
+    renderAll();
+    return;
+  }
+
+  closeEdit();
+  renderAll();
+  alert('Agendamento recusado!');
 }
 
 function deleteBooking(){
@@ -782,7 +895,7 @@ function renderBookings(){
    <td>${esc(b.pallets||'-')}</td>
    <td>${esc(b.delayReason||'-')}</td>
    <td>${esc(b.receiver||'-')}</td>
-   <td><span class="tag">${b.received?'Recebido':'Agendado'}</span></td>
+   ${b.status === 'Recusado' ? 'Recusado' : (b.status === 'Recebido' || b.received ? 'Recebido' : 'Agendado')}
    <td>
    <button onclick="event.stopPropagation();openEdit('${b.id}')">Editar</button>
    ${b.received?'':`<button class="success" onclick="event.stopPropagation();receiveBooking('${b.id}')">Receber</button>`}
@@ -832,11 +945,11 @@ function renderCalendar(){
        let dep=depositById(b.depositId);
 
        return `
-       <div class="event ${b.received?'received':''}" ondblclick="openEdit('${b.id}')">
+       <div class="event ${b.status === 'Recusado' ? 'refused' : (b.status === 'Recebido' || b.received ? 'received' : 'scheduled')}" ondblclick="openEdit('${b.id}')">
        <strong>${esc(b.start)} - ${esc(b.end)}</strong>
        ${esc(s?.code||'')} - ${esc(s?.name||'Fornecedor')}
        <br>Depósito: ${esc(dep?.name||'-')}
-       <br>${b.received?'Recebido':'Agendado'}
+       ${b.status === 'Recusado' ? 'Recusado' : (b.status === 'Recebido' || b.received ? 'Recebido' : 'Agendado')}
        </div>
        `;
      }).join('')}
@@ -876,7 +989,7 @@ function renderCalendar(){
      let dep=depositById(b.depositId);
 
      return `
-     <div class="event ${b.received?'received':''}" ondblclick="openEdit('${b.id}')">
+     <div class="event ${b.status === 'Recusado' ? 'refused' : (b.status === 'Recebido' || b.received ? 'received' : 'scheduled')}" ondblclick="openEdit('${b.id}')">
      <strong>${esc(b.start)} - ${esc(b.end)}</strong>
      ${esc(s?.code||'')} - ${esc(s?.name||'Fornecedor')}
      <br>${esc(dep?.name||'')}
