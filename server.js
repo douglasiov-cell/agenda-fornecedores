@@ -78,8 +78,11 @@ app.get('/api/dados', async (req, res) => {
                 notes: x.especificamente || '',
                 delayReason: x.motivoatraso || '',
                 receiver: x.receptor || '',
+                status: x.status || 'Agendado',
                 received: x.status === 'Recebido',
                 receivedAt: x.datarecebimento || '',
+                refusalReason: x.motivorecusa || '',
+                refusedAt: x.datarecusa || null,
                 createdAt: x.criado_em || ''
             };
         });
@@ -199,8 +202,12 @@ if (fornecedoresAlterados || fornecedoresExcluidos) {
                 especificamente: b.notes || '',
                 motivoatraso: b.delayReason || '',
                 receptor: b.receiver || '',
-                status: b.received ? 'Recebido' : 'Agendado',
-                datarecebimento: b.receivedAt || ''
+                status: ['Agendado', 'Recebido', 'Recusado'].includes(b.status)
+                ? b.status
+                : (b.received ? 'Recebido' : 'Agendado'),
+                datarecebimento: b.receivedAt || '',
+                motivorecusa: b.refusalReason || '',
+                datarecusa: b.refusedAt || null
             };
         });
 
