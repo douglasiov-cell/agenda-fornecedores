@@ -951,13 +951,23 @@ function filteredBookings(){
    return bookings.filter(b=>{
      let s=supplierById(b.supplierId);
      if(!s)return false;
-     return normalize(s.code).includes(q)||normalize(s.name).includes(q);
+     return normalize(s.code).includes(q)||
+            normalize(s.name).includes(q);
    });
  }
 
  return bookings.filter(b=>{
-   let depMatch=!dep||b.depositId===dep;
-   let statusMatch=!status||(status==='Recebido'?b.received:!b.received);
+   let depMatch=!dep||
+     String(b.depositId)===String(dep);
+
+   let situacao = b.status === 'Recusado'
+     ? 'Recusado'
+     : (b.status === 'Recebido' || b.received
+         ? 'Recebido'
+         : 'Agendado');
+
+   let statusMatch=!status||situacao===status;
+
    return depMatch&&statusMatch;
  });
 }
