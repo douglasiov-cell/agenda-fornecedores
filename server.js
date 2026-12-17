@@ -237,7 +237,7 @@ if (fornecedoresAlterados || fornecedoresExcluidos) {
         await salvar('fornecedores', fornecedores);
         await salvar('depositos', depositos);
         await salvar('agendamentos', agendamentos);
-
+        
         serverVersion = Date.now().toString();
 
         res.json({
@@ -254,6 +254,43 @@ if (fornecedoresAlterados || fornecedoresExcluidos) {
         });
     }
 });
+
+// Excluir um agendamento específico
+app.delete('/api/agendamentos/:id', async (req, res) => {
+    try {
+        const id = String(req.params.id);
+
+        const { data, error } = await supabase
+            .from('agendamentos')
+            .delete()
+            .eq('app_id', id)
+            .select('app_id');
+
+        if (error) throw error;
+
+        if (!data || data.length === 0) {
+            return res.status(404).json({
+                erro: 'Agendamento não encontrado.'
+            });
+        }
+
+        serverVersion = Date.now().toString();
+
+        res.json({
+            sucesso: true,
+            version: serverVersion
+        });
+
+    } catch (err) {
+        console.error('Erro ao excluir agendamento:', err);
+
+        res.status(500).json({
+            erro: 'Falha ao excluir agendamento.',
+            detalhe: err.message
+        });
+    }
+});
+
 app.delete('/api/fornecedores/:id', async (req, res) => {
     try {
         const senha = req.headers['x-fornecedores-senha'];
