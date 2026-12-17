@@ -75,6 +75,7 @@ app.get('/api/dados', async (req, res) => {
                 start: x.horainicio || '',
                 end: x.horafim || '',
                 pallets: x.paletes || '',
+                samples: x.quantidade_amostras ?? '',
                 notes: x.especificamente || '',
                 delayReason: x.motivoatraso || '',
                 receiver: x.receptor || '',
