@@ -168,8 +168,25 @@ Digite um código para visualizar somente as datas agendadas daquele fornecedor.
 <input id="bookingDelay" placeholder="Se houver">
 </div>
 </div>
-<label>Finalidade / Observações</label>
-<textarea id="bookingNotes" rows="2"></textarea>
+<div class="formgrid">
+
+  <div>
+    <label>Finalidade / Observações</label>
+    <textarea id="editNotes" rows="2"></textarea>
+  </div>
+
+  <div>
+    <label>Quantidade de Amostras</label>
+    <input
+      type="number"
+      id="editSamples"
+      min="0"
+      step="1"
+      placeholder="Digite a quantidade"
+    >
+  </div>
+
+</div>
 <div class="actions" style="margin-top:12px">
 <button onclick="saveBooking()">Salvar agendamento</button>
 <button class="secondary" onclick="closeForm('bookingForm')">Fechar</button>
