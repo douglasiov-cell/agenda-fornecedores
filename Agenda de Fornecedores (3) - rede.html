@@ -796,6 +796,7 @@ function openEdit(id){
  $('editEnd').value=b.end;
  $('editPallets').value=b.pallets||'';
  $('editDelay').value=b.delayReason||'';
+ $('editSamples').value = b.samples ?? '';
  $('editReceiver').value =
   (b.status === 'Recebido' || b.received) ? (b.receiver || '') : '';	
  $('editNotes').value=b.notes||'';
