@@ -732,8 +732,13 @@ function conflict(data,excludeId=''){
    start: $(prefix+'Start').value,
    end: $(prefix+'End').value,
    pallets: $(prefix+'Pallets').value,
-   delayReason: $(prefix+'Delay').value.trim(),
-   notes: $(prefix+'Notes').value.trim()
+delayReason: $(prefix+'Delay').value.trim(),
+notes: $(prefix+'Notes').value.trim(),
+
+samples: prefix === 'edit'
+  ? $('editSamples').value
+  : ''
+
  };
 }
 
