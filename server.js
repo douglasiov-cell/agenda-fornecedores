@@ -222,6 +222,9 @@ if (fornecedoresAlterados || fornecedoresExcluidos) {
                 horainicio: b.start || '',
                 horafim: b.end || '',
                 paletes: b.pallets || '',
+                quantidade_amostras: b.samples === '' || b.samples == null
+                ? null
+                : Number(b.samples),
                 especificamente: b.notes || '',
                 motivoatraso: b.delayReason || '',
                 receptor: b.receiver || '',
