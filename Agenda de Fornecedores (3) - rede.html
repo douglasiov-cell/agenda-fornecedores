@@ -878,32 +878,54 @@ async function recusarAgendamento() {
 }
 
 async function deleteBooking() {
-  const id = $('editId').value;
+    const id = $('editId').value;
 
-  if (!confirm('Deseja excluir este agendamento?')) {
-    return;
-  }
+    if (!id) {
+        alert('Agendamento não identificado.');
+        return;
+    }
 
-  const bookingsAntes = [...bookings];
+    if (!confirm('Deseja excluir este agendamento?')) {
+        return;
+    }
 
-  bookings = bookings.filter(
-    b => String(b.id) !== String(id)
-  );
+    try {
+        const response = await fetch(
+            '/api/agendamentos/' + encodeURIComponent(id),
+            { method: 'DELETE' }
+        );
 
-  const salvou = await persist();
+        const result = await response.json();
 
-  if (!salvou) {
-    bookings = bookingsAntes;
-    await load();
-    renderAll();
-    return;
-  }
+        if (!response.ok) {
+            throw new Error(
+                result.erro || 'Falha ao excluir agendamento.'
+            );
+        }
 
-  closeEdit();
-  renderAll();
+        // Atualiza a versão do servidor
+        serverVersion = result.version || serverVersion;
 
-  alert('Agendamento excluído com sucesso!');
+        // Remove da lista local somente após confirmação
+        bookings = bookings.filter(
+            b => String(b.id) !== String(id)
+        );
+
+        closeEdit();
+        renderAll();
+
+        alert('Agendamento excluído com sucesso!');
+
+    } catch (e) {
+        console.error('Erro ao excluir:', e);
+
+        alert(
+            'Não foi possível excluir o agendamento. ' +
+            e.message
+        );
+    }
 }
+
 	
 function receiveBooking(id){
  let b=bookings.find(x=>x.id===id);
