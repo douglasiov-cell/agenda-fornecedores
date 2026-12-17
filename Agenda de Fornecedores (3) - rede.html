@@ -877,15 +877,34 @@ async function recusarAgendamento() {
   alert('Agendamento recusado!');
 }
 
-function deleteBooking(){
- let id=$('editId').value;
- if(!confirm('Deseja excluir este agendamento?'))return;
- bookings=bookings.filter(b=>b.id!==id);
- persist();
- closeEdit();
- renderAll();
-}
+async function deleteBooking() {
+  const id = $('editId').value;
 
+  if (!confirm('Deseja excluir este agendamento?')) {
+    return;
+  }
+
+  const bookingsAntes = [...bookings];
+
+  bookings = bookings.filter(
+    b => String(b.id) !== String(id)
+  );
+
+  const salvou = await persist();
+
+  if (!salvou) {
+    bookings = bookingsAntes;
+    await load();
+    renderAll();
+    return;
+  }
+
+  closeEdit();
+  renderAll();
+
+  alert('Agendamento excluído com sucesso!');
+}
+	
 function receiveBooking(id){
  let b=bookings.find(x=>x.id===id);
  if(!b)return;
